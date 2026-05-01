@@ -33,6 +33,20 @@ add_library(purespice STATIC
 	src/agent.c
 )
 
+enable_testing()
+add_executable(purespice-touchpad-api-test
+	test/touchpad_api.c
+)
+target_link_libraries(purespice-touchpad-api-test
+	purespice
+)
+target_include_directories(purespice-touchpad-api-test
+	PRIVATE
+		src
+		${SPICE_PKGCONFIG_INCLUDE_DIRS}
+)
+add_test(NAME purespice-touchpad-api COMMAND purespice-touchpad-api-test)
+
 target_link_libraries(purespice
 	${SPICE_PKGCONFIG_LIBRARIES}
 	gmp

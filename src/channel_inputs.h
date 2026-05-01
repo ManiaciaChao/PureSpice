@@ -22,4 +22,7 @@
 
 const SpiceLinkHeader * channelInputs_getConnectPacket(void);
 
+void channelInputs_setCaps(const uint32_t * common, int numCommon,
+    const uint32_t * channel, int numChannel);
+
 PSHandlerFn channelInputs_onMessage(PSChannel * channel);

@@ -198,6 +198,12 @@ struct PS
 
   struct
   {
+    bool rawSupported;
+  }
+  touchpad;
+
+  struct
+  {
     atomic_flag lock;
     uint32_t buttonState;
 

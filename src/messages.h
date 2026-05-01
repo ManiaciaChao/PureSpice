@@ -151,6 +151,31 @@ typedef struct SpiceMsgcMousePress
 SpiceMsgcMousePress,
 SpiceMsgcMouseRelease;
 
+typedef struct SpiceMsgcTouchpadContact
+{
+  uint8_t  contact_id;
+  uint8_t  state;
+  uint16_t flags;
+  uint16_t x;
+  uint16_t y;
+  uint16_t pressure;
+  uint16_t touch_major;
+  uint16_t touch_minor;
+}
+SpiceMsgcTouchpadContact;
+
+typedef struct SpiceMsgcTouchpadFrame
+{
+  uint64_t time_usec;
+  uint16_t buttons_state;
+  uint8_t  contact_count;
+  uint8_t  active_count;
+  uint16_t flags;
+  uint16_t reserved;
+  SpiceMsgcTouchpadContact contacts[];
+}
+SpiceMsgcTouchpadFrame;
+
 typedef struct SpiceMsgcDisconnecting
 {
   uint64_t time_stamp;
@@ -343,6 +368,17 @@ SpiceMsgCursorInvalOne;
 
 #define CURSOR_CAPS_BYTES (0)
 #define CUSROR_SET_CAPABILITY(caps, index) _SET_CAPABILITY(caps, index)
+
+#ifndef SPICE_INPUTS_CAP_TOUCHPAD_RAW
+#define SPICE_INPUTS_CAP_TOUCHPAD_RAW 1
+#endif
+
+#ifndef SPICE_MSGC_INPUTS_TOUCHPAD_FRAME
+#define SPICE_MSGC_INPUTS_TOUCHPAD_FRAME 115
+#endif
+
+#undef INPUT_CAPS_BYTES
+#define INPUT_CAPS_BYTES (((SPICE_INPUTS_CAP_TOUCHPAD_RAW + 32) / 8) & ~3)
 
 #pragma pack(pop)
 

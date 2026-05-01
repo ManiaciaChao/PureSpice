@@ -59,12 +59,24 @@ const SpiceLinkHeader * channelInputs_getConnectPacket(void)
 
   memset(p.supportCaps, 0, sizeof(p.supportCaps));
   memset(p.channelCaps, 0, sizeof(p.channelCaps));
+  g_ps.touchpad.rawSupported = false;
 
   COMMON_SET_CAPABILITY(p.supportCaps, SPICE_COMMON_CAP_PROTOCOL_AUTH_SELECTION);
   COMMON_SET_CAPABILITY(p.supportCaps, SPICE_COMMON_CAP_AUTH_SPICE             );
   COMMON_SET_CAPABILITY(p.supportCaps, SPICE_COMMON_CAP_MINI_HEADER            );
+  INPUT_SET_CAPABILITY (p.channelCaps, SPICE_INPUTS_CAP_TOUCHPAD_RAW           );
 
   return &p.header;
+}
+
+void channelInputs_setCaps(const uint32_t * common, int numCommon,
+    const uint32_t * channel, int numChannel)
+{
+  (void)common;
+  (void)numCommon;
+
+  g_ps.touchpad.rawSupported = HAS_CAPABILITY(channel, numChannel,
+      SPICE_INPUTS_CAP_TOUCHPAD_RAW);
 }
 
 static PS_STATUS onMessage_inputsInit(PSChannel * channel)
@@ -399,5 +411,71 @@ bool purespice_mouseRelease(uint32_t button)
     return false;
   }
 
+  return true;
+}
+
+bool purespice_touchpadRawSupported(void)
+{
+  PSChannel * channel = &g_ps.channels[PS_CHANNEL_INPUTS];
+  return channel->connected && channel->ready && g_ps.touchpad.rawSupported;
+}
+
+bool purespice_touchpadFrame(const PSTouchpadFrame * frame)
+{
+  PSChannel * channel = &g_ps.channels[PS_CHANNEL_INPUTS];
+
+  if (!frame || !purespice_touchpadRawSupported())
+    return false;
+
+  if (frame->contact_count > PS_TOUCHPAD_MAX_CONTACTS)
+    return false;
+
+  if (frame->contact_count > 0 && !frame->contacts)
+    return false;
+
+  const size_t contactsSize =
+    frame->contact_count * sizeof(SpiceMsgcTouchpadContact);
+  const size_t payloadSize = sizeof(SpiceMsgcTouchpadFrame) + contactsSize;
+
+  SpiceMsgcTouchpadFrame * msg = (SpiceMsgcTouchpadFrame *)SPICE_RAW_PACKET_MALLOC(
+      SPICE_MSGC_INPUTS_TOUCHPAD_FRAME, payloadSize, 0);
+  if (!msg)
+    return false;
+
+  msg->time_usec     = frame->time_usec;
+  msg->buttons_state = frame->buttons_state;
+  msg->contact_count = frame->contact_count;
+  msg->active_count  = frame->active_count;
+  msg->flags         = frame->flags;
+  msg->reserved      = frame->reserved;
+
+  for(uint8_t i = 0; i < frame->contact_count; ++i)
+  {
+    const PSTouchpadContact * src = &frame->contacts[i];
+    SpiceMsgcTouchpadContact * dst = &msg->contacts[i];
+    if (src->contact_id >= PS_TOUCHPAD_MAX_CONTACTS)
+    {
+      SPICE_RAW_PACKET_FREE(msg);
+      return false;
+    }
+
+    dst->contact_id  = src->contact_id;
+    dst->state       = src->state;
+    dst->flags       = src->flags;
+    dst->x           = src->x;
+    dst->y           = src->y;
+    dst->pressure    = src->pressure;
+    dst->touch_major = src->touch_major;
+    dst->touch_minor = src->touch_minor;
+  }
+
+  if (!SPICE_SEND_PACKET(channel, msg))
+  {
+    SPICE_RAW_PACKET_FREE(msg);
+    PS_LOG_ERROR("Failed to send SpiceMsgcTouchpadFrame");
+    return false;
+  }
+
+  SPICE_RAW_PACKET_FREE(msg);
   return true;
 }

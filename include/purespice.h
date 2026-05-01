@@ -313,6 +313,51 @@ bool purespice_mouseMotion  ( int32_t x,  int32_t y);
 bool purespice_mousePress   (uint32_t button);
 bool purespice_mouseRelease (uint32_t button);
 
+#define PS_TOUCHPAD_MAX_CONTACTS 16
+
+typedef enum
+{
+  PS_TOUCHPAD_CONTACT_UP     = 0,
+  PS_TOUCHPAD_CONTACT_DOWN   = 1,
+  PS_TOUCHPAD_CONTACT_MOTION = 2,
+  PS_TOUCHPAD_CONTACT_CANCEL = 3
+}
+PSTouchpadContactState;
+
+enum
+{
+  PS_TOUCHPAD_CONTACT_FLAG_TIP        = 1 << 0,
+  PS_TOUCHPAD_CONTACT_FLAG_CONFIDENCE = 1 << 1,
+};
+
+typedef struct
+{
+  uint8_t  contact_id;
+  uint8_t  state;
+  uint16_t flags;
+  uint16_t x;
+  uint16_t y;
+  uint16_t pressure;
+  uint16_t touch_major;
+  uint16_t touch_minor;
+}
+PSTouchpadContact;
+
+typedef struct
+{
+  uint64_t time_usec;
+  uint16_t buttons_state;
+  uint8_t  contact_count;
+  uint8_t  active_count;
+  uint16_t flags;
+  uint16_t reserved;
+  const PSTouchpadContact * contacts;
+}
+PSTouchpadFrame;
+
+bool purespice_touchpadRawSupported(void);
+bool purespice_touchpadFrame(const PSTouchpadFrame * frame);
+
 bool purespice_clipboardRequest(PSDataType type);
 bool purespice_clipboardGrab(PSDataType types[], int count);
 bool purespice_clipboardRelease(void);

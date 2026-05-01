@@ -66,6 +66,7 @@ PS g_ps =
       .enable           = &g_ps.config.inputs.enable,
       .autoConnect      = &g_ps.config.inputs.autoConnect,
       .getConnectPacket = channelInputs_getConnectPacket,
+      .setCaps          = channelInputs_setCaps,
       .onMessage        = channelInputs_onMessage
     },
     // PS_CHANNEL_PLAYBACK
